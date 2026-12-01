@@ -1,0 +1,17 @@
+import run;
+
+fn main() run.day 1 shared part_1 part_2;
+
+fn shared(input) input
+    split '\n'
+    map int.1
+    fold Map.new() \(counts, id)
+        (counts insert id (counts get id or 0 + 1))
+    pairs
+    collect
+    sort_by_key \x x[1]
+    map \x x[0];
+
+fn part_1(ids) ids rev take 3 product;
+
+fn part_2(ids) ids take 3 product;
