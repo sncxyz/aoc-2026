@@ -1,0 +1,15 @@
+import run;
+
+fn main() run.day 2 parse part_1 part_2;
+
+fn parse(input) input map index collect;
+
+fn index(colour) ['_', 'o', 'y', 'g', 'b', 'v', 'r'] position (== colour);
+
+fn part_1(program) program -> dist;
+
+fn part_2(program) program sort_by_key -.1 -> dist;
+
+fn dist(program) program windows 2 map jump sum + program[0];
+
+fn jump(pair) pair[1] - pair[0] + 5 mod 6 + 1;

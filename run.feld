@@ -3,9 +3,10 @@ use std.io;
 op day;
 
 impl All {
-    self day shared part_1 part_2 = self day shared part_1 part_2 "main";
+    self day shared part_1 = self day shared part_1 nil;
 
-    self day shared part_1 part_2 input {
+    self day shared part_1 part_2 {
+        input := std.args first or "main";
         println("Input:  ${input}");
 
         self str=;
