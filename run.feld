@@ -21,7 +21,7 @@ impl All {
         end := io.clock();
         shared_time := end - start -> show_time;
 
-        println("Shared: " + (" " * 20) + shared_time);
+        println("Shared: ${" " * 20}${shared_time}");
 
         start = io.clock();
         part_1 = part_1(input);
