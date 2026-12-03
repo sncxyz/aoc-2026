@@ -6,11 +6,9 @@ fn main() run.day 3 parse part_1 part_2;
 
 fn parse(input) input split "\n" map (map (== '#')) -> Matrix.new;
 
-fn part_1(forest) part_*(forest, squares_y);
+fn part_1(forest) forest positions filter \p forest[p] map \p squares_y(forest, p, 0) sum;
 
-fn part_2(forest) part_*(forest, squares_xy);
-
-fn part_*(forest, squares) forest positions filter \p forest[p] map \p squares(forest, p) sum;
+fn part_2(forest) forest positions filter \p forest[p] map \p squares_xy(forest, p) sum;
 
 fn squares_y(forest, p, y) 1 to (forest.width - p.x) filter \x square?(forest, p, v(x, y)) count;
 
