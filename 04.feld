@@ -1,0 +1,19 @@
+import run;
+
+fn main() run.day 4 \x x part_1 part_2;
+
+fn part_1(input) input split "\n" map required sum;
+
+fn part_2(input) input split "\n" reduce +.2 -> required;
+
+fn required(barcode) 1 to find \n valid?(barcode, n);
+
+fn valid?(barcode, n) 0 to n all \i valid_offset?(barcode, n, i);
+
+fn valid_offset?(barcode, n, i) 0 to (barcode.len + n - 1 - i // n)
+    map \x barcode[x * n + i]
+    try_reduce merge;
+
+fn merge(a, b) a is b then a
+    or (a is '?' then b)
+    or (b is '?' then a);
