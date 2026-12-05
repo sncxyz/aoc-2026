@@ -1,0 +1,36 @@
+import run, search;
+
+fn main() run.day 5 parse part_1 part_2;
+
+fn parse(input) input split " " map parse_button collect;
+
+fn parse_button(button)
+    let button = button[1 to (button.len - 1)]
+    in button == "oct" then oct
+        or (button == "bksp" and \n (n // 10))
+        or (button[0] == '*' and \n (n * button[1 to].int))
+        or (button[0] == '/' and \n (n // button[1 to].int))
+        or (let parts = button split "->" collect
+            in parts.len == 2 and replace(parts[0][0], parts[1][0]))
+        or \n (n * 10 + button.int);
+
+fn oct(n) n == 0 then 0 or (oct(n // 8) * 10 + (n mod 8));
+
+fn replace(a, b) \n (n str map \c (c == a then b or c) collect "" int);
+
+fn part_1(buttons)
+    search.bfs(
+        [0, 0],
+        \s (s[1] < 3 then (buttons map \b [b(s[0]), s[1] + 1])),
+        \s s[0],
+    )
+    map \s s[0]
+    sum;
+
+fn part_2(buttons)
+    search.dfs(
+        0,
+        \n (buttons map \b b(n) filter (< 10000)),
+        \n n,
+    )
+    sum;
