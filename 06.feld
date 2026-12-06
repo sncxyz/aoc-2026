@@ -1,0 +1,56 @@
+import run, search;
+
+fn main() run.day 6 shared part_1 part_2;
+
+fn shared(input) {
+    graph := [];
+    for line in input split "\n" {
+        parts := line split "-" collect;
+        u := parts[0] int - 1;
+        vs := parts[1] split "," map int.1 map (sub 1) collect;
+        max := vs max max u;
+        if graph.len <= max {
+            graph += [[]] * (max + 1 - graph.len);
+        }
+        graph[u] += vs;
+        for v in vs {
+            graph[v] push= u;
+        }
+    }
+    corners := 0 to graph.len filter \u (graph[u].len == 2) collect;
+    dists := corners map \u get_dist(graph, u) collect;
+    return [corners, dists];
+}
+
+fn part_1(input) 0 to find \u (input[1] map \d d[u] collect windows 2 all \w (w[0] == w[1])) + 1;
+
+fn part_2(input) {
+    corners := input[0];
+    dists := input[1];
+    anchor_orders := dists map \d ([0, 1, 2] sort_by_key \u d[u]) collect;
+    top_left := 0 to 4 find \i (anchor_orders[i] == [0, 1, 2]);
+    top_right := 0 to 4 find \i (anchor_orders[i] == [2, 0, 1]);
+    a := dists[top_left][0];
+    b := dists[top_right][0];
+    c := dists[top_left][corners[top_right]];
+    x := 47 - (a - b + c // 2);
+    y := 30 - (a + b - c // 2);
+    a = dists[top_left][2025];
+    b = dists[top_right][2025];
+    x += a - b + c // 2;
+    y += a + b - c // 2;
+    return "${x},${y}";
+}
+
+fn get_dist(graph, u) {
+    dist := [nil] * graph.len;
+    bfs := search.bfs(
+        [u, 0],
+        \s (graph[s[0]] map \v [v, s[1] + 1]),
+        \s s[0],
+    );
+    for state in bfs {
+        dist[state[0]] = state[1];
+    }
+    return dist;
+}
