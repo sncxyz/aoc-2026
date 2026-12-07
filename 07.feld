@@ -1,0 +1,65 @@
+import run, nd;
+
+use nd.(Matrix, v);
+
+fn main() run.day 7 shared part_1 part_2;
+
+fn shared(input) {
+    equations := [];
+    indices := Map.new();
+    for line in input split "\n" {
+        parts := line split " is " collect;
+        a := parts[0] str;
+        def := parts[1] str;
+        indices ->= register_var, a;
+        i := indices[a];
+        if def[0 to 2] == "at" {
+            coords := def[3 to] split "," map int.1 collect;
+            equations push= Equation(var = a, constant = coords, terms = []);
+        } else if def[0 to 2] == "be" {
+            deps := def[8 to] split " and " map str.1 collect;
+            b := deps[0];
+            c := deps[1];
+            indices ->= register_var, b;
+            indices ->= register_var, c;
+            equations push= Equation(var = a, constant = [0, 0], terms = [Term(var = b, coeff = 1 / 2), Term(var = c, coeff = 1 / 2)]);
+        } else {
+            parts = def split " from " collect;
+            o := parts[0] split "," map int.1 collect;
+            b := parts[1] str;
+            indices ->= register_var, b;
+            equations push= Equation(var = a, constant = o, terms = [Term(var = b, coeff = 1)]);
+        }
+    }
+
+    matrices := [Matrix.init(v(indices.len + 1, equations.len), 0)] * 2;
+    for row, eq in equations {
+        for i in 0 to 2 {
+            matrices[i][v(indices[eq.var], row)] = 1;
+            matrices[i][v(indices.len, row)] = eq.constant[i];
+            for term in eq.terms {
+                matrices[i][v(indices[term.var], row)] = - term.coeff;
+            }
+        }
+    }
+    matrices[0] rref=;
+    matrices[1] rref=;
+    return [indices] + matrices;
+}
+
+fn register_var(indices, var) {
+    if indices contains var not {
+        indices[var] = indices.len;
+    }
+    return indices;
+}
+
+rec Equation(var, constant, terms);
+
+rec Term(var, coeff);
+
+fn part_1(input) let shovel = input[0]["SHOVEL"]
+    in "${input[1] get_unique_value shovel},${input[2] get_unique_value shovel}";
+
+fn part_2(input) let x = input[0]["X"]
+    in "${input[1] get_unique_value x},${input[2] get_unique_value x}";
