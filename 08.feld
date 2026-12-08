@@ -1,0 +1,25 @@
+import run;
+
+fn main() run.day 8 parse part_1 part_2;
+
+fn parse(input) {
+    parts := input split "\n" map \line (line split " " last) collect;
+    seed := parts[0] str;
+    start := parts[1] int - 1;
+    length := parts[2] int;
+    return [seed, start to (start + length)];
+}
+
+fn part_1(input) input[1] map \n get_nth(input[0], n) collect "";
+
+fn part_2(input) input[1] map \n get_nth(input[0], n + 100000000000000) collect "";
+
+fn get_nth(seed, n) {
+    if n < seed.len {
+        return seed[n];
+    }
+    discriminant := 1 + (8 * (n - seed.len));
+    step := 1.0 + sqrt(discriminant float) / 2.0 floor int;
+    offset := n - seed.len - (step * (step - 1) // 2);
+    return get_nth(seed, 2 * step - offset - 2);
+}
