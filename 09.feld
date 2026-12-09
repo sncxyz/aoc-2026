@@ -1,0 +1,161 @@
+import run, nd;
+
+use nd.(Matrix, v, vector.(n, e, s, w, orth));
+
+fn main() run.day 9 parse part_1 part_2;
+
+fn parse(input) input split "\n" map (map parse_char) -> Matrix.new -> repair Map.new();
+
+fn parse_char(c) {
+    if c == '#' {
+        return nil;
+    }
+    if c == '.' {
+        return Trace.unknown();
+    }
+    if c == '|' {
+        return Trace.new(n(), s());
+    }
+    if c == '-' {
+        return Trace.new(w(), e());
+    }
+    if c == 'F' {
+        return Trace.new(e(), s());
+    }
+    if c == '7' {
+        return Trace.new(w(), s());
+    }
+    if c == 'L' {
+        return Trace.new(n(), e());
+    }
+    if c == 'J' {
+        return Trace.new(n(), w());
+    }
+    throw("invalid char in input");
+}
+
+rec Trace(known, dirs);
+
+impl Trace {
+    fn new(a, b) Self(known = true, dirs = set([a, b]));
+
+    fn unknown() Self(known = false, dirs = nil);
+
+    self time {
+        if self.known not {
+            return 0;
+        } else if self.dirs is set([n(), s()]) {
+            return 2;
+        } else if self.dirs is set([w(), e()]) {
+            return 3;
+        } else if self.dirs is set([e(), s()]) {
+            return 5;
+        } else if self.dirs is set([w(), s()]) {
+            return 7;
+        } else if self.dirs is set([n(), e()]) {
+            return 11;
+        } else if self.dirs is set([n(), w()]) {
+            return 13;
+        }
+        throw("unknown trace");
+    }
+}
+
+fn repair(board, restrictions) {
+    changed := true;
+    while changed {
+        changed = false;
+        for pos in board positions {
+            if board[pos] not or board[pos].known {
+                continue;
+            }
+
+            neighbours := orth()
+                filter \dp (restrictions get pos is dp not)
+                filter \dp (board get (pos + dp))
+                filter \dp (board[pos + dp].known not or (board[pos + dp].dirs contains (- dp)))
+                collect;
+            if neighbours.len == 2 {
+                board[pos] = Trace.new(neighbours[0], neighbours[1]);
+                changed = true;
+                continue;
+            }
+
+            known_neighbours := neighbours filter \dp board[pos + dp].known collect;
+            if known_neighbours.len == 2 {
+                board[pos] = Trace.new(known_neighbours[0], known_neighbours[1]);
+                changed = true;
+            }
+        }
+    }
+    return board;
+}
+
+fn part_1(board) time_to_print(board);
+
+fn part_2(board) {
+    orth := orth() set;
+    loop {
+        segments := [];
+        found := Set.new();
+        for pos in board positions {
+            cell := board[pos];
+            if not cell or (not cell.known) or (found contains pos) {
+                continue;
+            }
+            dir := cell.dirs list find \dp (board[pos + dp].known not);
+            if not dir {
+                continue;
+            }
+            a := End(pos, dir);
+            b := find_other_end(board, a);
+            found insert= b;
+            segments push= Segment(a, b);
+        }
+
+        restrictions := Map.new();
+        for segment in segments {
+            a := segment.a.pos + segment.a.dir;
+            b := segment.b.pos + segment.b.dir;
+            dir := b - a;
+            if orth contains dir {
+                restrictions[a] = dir;
+                restrictions[b] = - dir;
+            }
+        }
+        if restrictions.len == 0 {
+            break;
+        }
+        board ->= repair, restrictions;
+    }
+
+    return time_to_print(board);
+}
+
+rec End(pos, dir);
+
+rec Segment(a, b);
+
+fn find_other_end(board, end) {
+    pos := end.pos;
+    dir := board[pos].dirs list find (!= end.dir);
+    while board[pos + dir].known {
+        pos += dir;
+        dir = board[pos].dirs list find (!= (- dir));
+    }
+    return End(pos, dir);
+}
+
+fn time_to_print(board) {
+    total := 0;
+    for y in 0 to board.height {
+        for x in 0 to board.height {
+            cell := board[v(x, y)];
+            if not cell {
+                continue;
+            }
+            total += cell.time * (1000 * x + y + 1);
+        }
+    }
+    return total;
+}
