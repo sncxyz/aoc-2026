@@ -1,0 +1,68 @@
+import run, nd, search;
+
+use nd.(Matrix, v, vector.orth);
+
+fn main() run.day 10 parse part_1 part_2;
+
+fn parse(input) input split "\n\n" map parse_region collect;
+
+fn parse_region(input) {
+    grid := Matrix.new(input split "\n");
+    robots := [];
+    shelters := [];
+    for pos in grid positions {
+        if grid[pos] == '@' {
+            robots push= pos;
+            grid[pos] = '.';
+        } else if grid[pos] == 'S' {
+            shelters push= pos;
+            grid[pos] = '.';
+        }
+    }
+    for shelter in shelters {
+        states := search.bfs(
+            [shelter, 0],
+            \s (orth() map (+ s[0]) filter \p (grid[p] == '.') map \p [p, s[1] + 1]),
+            \s s[0],
+        );
+        for state in states {
+            grid[state[0]] = state[1];
+        }
+    }
+    return Region(grid, robots);
+}
+
+rec Region(grid, robots);
+
+fn part_1(regions) regions map solve_region_1 product;
+
+fn solve_region_1(region) region.robots map \r region.grid[r] sum;
+
+fn part_2(regions) regions map solve_region_2 product;
+
+fn solve_region_2(region)
+    search.a*(
+        State(robots = region.robots, instrs = 0),
+        \s (orth() map \dp (s move region.grid dp)),
+        \s s.robots,
+        \s s.instrs,
+        \s (s heuristic region.grid),
+    )
+    find \s (s.robots all \r (region.grid[r] == 0))
+    instrs;
+
+rec State(robots, instrs);
+
+impl State {
+    self move grid dp {
+        for i in 0 to self.robots.len {
+            p := self.robots[i] + dp;
+            if grid[p] is '#' not {
+                self.robots[i] = p;
+            }
+        }
+        self.instrs += 1;
+    }
+
+    self heuristic grid = self.robots map \r grid[r] max;
+}
