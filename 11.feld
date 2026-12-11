@@ -1,0 +1,180 @@
+import run;
+
+fn main() run.day 11 parse part_1 part_2;
+
+fn parse(input) input split "\n" map parse_instr collect;
+
+fn parse_instr(line) {
+    line = line[6 to];
+    parts := line split " if acc " collect;
+    below := nil;
+    above := nil;
+    if parts.len > 1 {
+        n := parts[1][2 to] int;
+        if parts[1][0] == '<' {
+            below = n - 1;
+        } else {
+            above = n + 1;
+        }
+    }
+    if parts[0][0 to 3] == "acc" {
+        n := parts[0][6 to] int;
+        return Instr(f = \x (x + n), flip? = false, below, above);
+    }
+    n := parts[0][0 to (parts[0].len - 6)] int;
+    return Instr(f = \x (n - x), flip? = true, below, above);
+}
+
+rec Instr(f, flip?, below, above);
+
+fn part_1(instrs) instrs fold 2026 \(acc, instr) {
+    if instr.below {
+        return acc <= instr.below then instr.f(acc) or acc;
+    }
+    if instr.above {
+        return acc >= instr.above then instr.f(acc) or acc;
+    }
+    return instr.f(acc);
+};
+
+fn part_2(instrs) {
+    ranges := [Range(start = Bound(n = nil, pos? = false), end = Bound(n = nil, pos? = true), total = 1)];
+    for instr in instrs {
+        if not instr.below and (not instr.above) {
+            ranges ->= apply_ranges, instr.f, instr.flip?;
+        } else if instr.below {
+            sides := split_ranges(ranges, instr.below);
+            left := sides[0] -> apply_ranges instr.f instr.flip?;
+            right := sides[1] collect;
+            ranges = merge(left, right);
+        } else if instr.above {
+            sides := split_ranges(ranges, instr.above - 1);
+            left := sides[0] collect;
+            right := sides[1] -> apply_ranges instr.f instr.flip?;
+            ranges = merge(left, right);
+        }
+    }
+    target := Bound(n = 2026, pos? = true);
+    return ranges find \r (target >= r.start and (target <= r.end)) total;
+}
+
+fn apply_ranges(ranges, f, flip?) {
+    mapped := ranges map \r (r apply f flip?);
+    if flip? {
+        return mapped rev collect;
+    }
+    return mapped collect;
+}
+
+fn split_ranges(ranges, x) {
+    x = Bound(n = x, pos? = true);
+    i := ranges position \r (x <= r.end);
+    if not i {
+        return [ranges, []];
+    }
+    if x == ranges[i].end {
+        return [ranges[0 to (i + 1)], ranges[i + 1 to]];
+    }
+    if x < ranges[i].start {
+        return [ranges[0 to i], ranges[i to]];
+    }
+    left := ranges[i];
+    right := ranges[i];
+    left.end.n = x.n;
+    right.start.n = x.n + 1;
+    return [ranges[0 to i] chain [left], [right] chain ranges[i + 1 to]];
+}
+
+fn merge(a, b) {
+    ranges := [];
+    i := 0;
+    j := 0;
+    while i < a.len and (j < b.len) {
+        ra := a[i];
+        rb := b[j];
+        if ra.start > rb.end {
+            ranges push= rb;
+            j += 1;
+            continue;
+        }
+        if rb.start > ra.end {
+            ranges push= ra;
+            i += 1;
+            continue;
+        }
+        if ra.start < rb.start {
+            left := ra;
+            left.end.n = rb.start.n - 1;
+            a[i].start.n = rb.start.n;
+            ra = a[i];
+            ranges push= left;
+        } else if rb.start < ra.start {
+            left := rb;
+            left.end.n = ra.start.n - 1;
+            b[j].start.n = ra.start.n;
+            rb = b[j];
+            ranges push= left;
+        }
+        if ra.end > rb.end {
+            rb.total += ra.total;
+            a[i].start.n = rb.end.n + 1;
+            ranges push= rb;
+            j += 1;
+            continue;
+        }
+        if rb.end > ra.end {
+            ra.total += rb.total;
+            b[j].start.n = ra.end.n + 1;
+            ranges push= ra;
+            i += 1;
+            continue;
+        }
+        ra.total += rb.total;
+        ranges push= ra;
+        i += 1;
+        j += 1;
+    }
+    for range in a[i to] chain b[j to] {
+        ranges push= range;
+    }
+    return ranges;
+}
+
+use std.comparison.cmp;
+
+rec Bound(n, pos?);
+
+impl Bound {
+    self cmp rhs {
+        if self.n and rhs.n {
+            return self.n cmp rhs.n;
+        }
+        if not self.n and (not rhs.n) {
+            return self.pos? int cmp (rhs.pos? int);
+        }
+        if self.n and (not rhs.pos?) or (rhs.n and self.pos?) {
+            return 1;
+        }
+        return -1;
+    }
+}
+
+rec Range(start, end, total);
+
+impl Range {
+    self apply f flip? {
+        if self.start.n {
+            self.start.n ->= f;
+        }
+        if self.end.n {
+            self.end.n ->= f;
+        }
+        if flip? {
+            self.start.pos? not=;
+            self.end.pos? not=;
+            temp := self.start;
+            self.start = self.end;
+            self.end = temp;
+        }
+    }
+}
