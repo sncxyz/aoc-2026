@@ -1,0 +1,116 @@
+import run, nd, search;
+
+use nd.(Matrix, v, vector.orth);
+
+fn main() run.day 12 parse part_1;
+
+fn parse(input) input split "\n\n\n" map parse_room collect;
+
+fn parse_room(lines) {
+    parts := lines split "\n\n" collect;
+    name := parts[0][6];
+    recursive := parts[1] split "\n" -> Matrix.new;
+    mundane := parts[2] split "\n" -> Matrix.new;
+    return Room(name, recursive, mundane);
+}
+
+rec Room(name, recursive, mundane);
+
+fn part_1(rooms) {
+    indices := Map.new();
+    for i in 0 to rooms.len {
+        indices[rooms[i].name] = i;
+        rooms[i].mundane ->= search_mundane;
+    }
+    for _ in 0 to 8 {
+        new_paths := [];
+        for i in 0 to rooms.len {
+            new_paths push= search_recursive(rooms, indices, i);
+        }
+        for i, paths in new_paths {
+            rooms[i].mundane = paths;
+        }
+    }
+    paths := search_recursive(rooms, indices, indices['T']);
+    return paths[v(1, 0)] find \p (p.dir == v(1, 0)) steps;
+}
+
+fn search_mundane(mundane) {
+    edges := get_edges(mundane);
+    dirs := [v(0, 1), v(1, 0), v(0, -1), v(-1, 0)];
+    paths := dirs map \d [d, []] collect Map.new();
+    for i in 0 to 3 {
+        start := edges[i];
+        entry := dirs[i];
+        bfs :=
+            search.bfs(
+                [start, 0],
+                \s (orth() map (+ s[0]) filter \p (mundane get p is '.') map \p [p, s[1] + 1]),
+                \s s[0],
+            );
+        for state in bfs {
+            j := edges position (== state[0]);
+            if j and (j > i) {
+                exit := dirs[j];
+                paths[entry] push= Path(dir = - exit, steps = state[1]);
+                paths[exit] push= Path(dir = - entry, steps = state[1]);
+            }
+        }
+    }
+    return paths;
+}
+
+rec Path(dir, steps);
+
+fn search_recursive(rooms, indices, r) {
+    room := rooms[r].recursive;
+    edges := get_edges(room);
+    dirs := [v(0, 1), v(1, 0), v(0, -1), v(-1, 0)];
+    paths := dirs map \d [d, []] collect Map.new();
+    for i in 0 to 3 {
+        entry := dirs[i];
+        start := State(pos = edges[i], dir = entry, steps = 0);
+        dijkstra := search.dijkstra(
+            start,
+            \s adjacent(rooms, indices, r, s),
+            \s s.pos,
+            \s s.steps,
+        );
+        for state in dijkstra {
+            if room in_bounds state.pos not {
+                j := edges position \e (e manhattan state.pos == 1);
+                if not j {
+                    throw("unexpected exit from room ${rooms[r].name} at ${state.pos}");
+                }
+                if j > i {
+                    exit := dirs[j];
+                    paths[entry] push= Path(dir = - exit, steps = state.steps - 1);
+                    paths[exit] push= Path(dir = - entry, steps = state.steps - 1);
+                }
+            }
+        }
+    }
+    return paths;
+}
+
+rec State(pos, dir, steps);
+
+fn adjacent(rooms, indices, i, state) {
+    if rooms[i].recursive in_bounds state.pos not {
+        return nil;
+    }
+    sub_room := rooms[indices[rooms[i].recursive[state.pos]]];
+    return sub_room.mundane[state.dir] map \path State(
+        pos = state.pos + path.dir,
+        dir = path.dir,
+        steps = state.steps + path.steps + 1,
+    );
+}
+
+fn get_edges(room) {
+    w := room.width;
+    h := room.height;
+    x := w // 2;
+    y := h // 2;
+    return [v(x, 0), v(0, y), v(x, h - 1), v(w - 1, x)];
+}
